@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Install (or remove) a LaunchAgent that keeps the Cowork transcript watcher
+# running: starts at login, restarts on crash. Usage:
+#   scripts/install-cowork-watch            install + start
+#   scripts/install-cowork-watch --uninstall
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LABEL="com.signal-light.cowork-watch"
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOG_DIR="$HOME/Library/Application Support/signal-light"
+
+if [[ "${1:-}" == "--uninstall" ]]; then
+  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+  rm -f "$PLIST"
+  echo "Removed $LABEL."
+  exit 0
+fi
+
+mkdir -p "$HOME/Library/LaunchAgents" "$LOG_DIR"
+cat > "$PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$ROOT_DIR/scripts/cowork-signal-watch</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$LOG_DIR/cowork-watch.log</string>
+  <key>StandardErrorPath</key><string>$LOG_DIR/cowork-watch.log</string>
+</dict>
+</plist>
+PLIST
+
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+echo "Installed and started $LABEL."
+echo "Log: $LOG_DIR/cowork-watch.log"
+echo "Remove with: $0 --uninstall"

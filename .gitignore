@@ -1,0 +1,31 @@
+# Local generated files
+__pycache__/
+.pytest_cache/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.venv
+venv/
+
+# Local machine files
+.DS_Store
+*.log
+.env
+.env.*
+.claude/settings.local.json
+
+# Rust build outputs
+target/
+*.rs.bk
+*.rlib
+*.prof*
+.idea/
+firmware/esp32c3/wifi.json
+local.env

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+export SIGNAL_LIGHT_PROJECT_ROOT="${SIGNAL_LIGHT_PROJECT_ROOT:-$ROOT_DIR}"
+# Machine-local overrides (lamp IP/MAC, driver choice...) live in local.env.
+if [[ -f "$ROOT_DIR/local.env" ]]; then
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/local.env"
+fi
+export SIGNAL_LIGHT_DRIVER="${SIGNAL_LIGHT_DRIVER:-esp32-tcp}"
+export SIGNAL_LIGHT_TCP_ADDR="${SIGNAL_LIGHT_TCP_ADDR:-signal-light.local:3888}"
+export SIGNAL_LIGHT_IDLE_SLEEP_SECONDS="${SIGNAL_LIGHT_IDLE_SLEEP_SECONDS:-60}"
+
+declare -a native_candidates=()
+if [[ -n "${SIGNAL_LIGHT_NATIVE_BIN:-}" ]]; then
+  native_candidates+=("${SIGNAL_LIGHT_NATIVE_BIN}")
+fi
+native_candidates+=(
+  "$ROOT_DIR/bin/signal-light-native"
+  "$ROOT_DIR/native/target/release/signal-light-native"
+  "$ROOT_DIR/native/target/debug/signal-light-native"
+)
+for candidate in "${native_candidates[@]}"; do
+  if [[ -x "$candidate" ]]; then
+    exec "$candidate" cowork-watch "$@"
+  fi
+done
+
+{
+  echo "signal-light-native binary not found."
+  echo "Build it with: cargo build --manifest-path native/Cargo.toml --release"
+  echo "Or set SIGNAL_LIGHT_NATIVE_BIN=/absolute/path/to/signal-light-native"
+} >&2
+exit 127

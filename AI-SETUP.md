@@ -10,17 +10,33 @@
 2. 商家的引脚/极性描述不可信，以实测为准。
 3. 破坏性操作（擦除固件）前必须先备份。
 4. 任何一步验证失败，停下排查，不要带病继续。
+5. 真实 IP、MAC、SSID 和密码只写入 gitignored 的 `local.env` 或
+   `firmware/esp32c3/wifi.json`；不要回显到答复、日志、提交或 `*.example` 文件。
+6. 修改文件或提交前先检查 `git status -sb`，不要覆盖或提交用户无关的改动。
 
 ## 步骤 1：环境探测
+
+先确认位于仓库根目录，并阅读当前仓库指示：
+
+```bash
+test -f AI-SETUP.md && test -f native/Cargo.toml && test -f firmware/esp32c3/main.py
+git status -sb
+```
 
 ```bash
 ls /dev/cu.usbmodem*          # 应出现设备，记下路径，下文记为 $PORT
 ```
 若无设备：让用户确认 USB 线是数据线（非纯充电线）、换个口重插。
 
+如果尚未安装 Cargo，macOS 有 Homebrew 时执行 `brew install rust`；没有 Homebrew 时停止并让用户先从 [Rust 官方安装页](https://www.rust-lang.org/tools/install)安装 stable toolchain，不要下载来源不明的安装包。随后验证并创建隔离的 Python 工具环境：
+
 ```bash
-command -v cargo || brew install rust
-python3 -m venv /tmp/sl-venv && /tmp/sl-venv/bin/pip install -q pyserial esptool mpremote
+cargo --version
+rustc --version
+python3 -m venv /tmp/sl-venv
+/tmp/sl-venv/bin/pip install -q pyserial esptool mpremote
+/tmp/sl-venv/bin/esptool version
+/tmp/sl-venv/bin/mpremote --version
 ```
 
 ## 步骤 2：读芯片信息 + 备份出厂固件（必做）
@@ -70,7 +86,7 @@ EOF
 
 ## 步骤 5：（可选，推荐）WiFi 模式
 
-问用户要 WiFi 名称和密码（提示：密码只写入板上文件，不进 git）。注意 MicroPython 不支持 802.1X 企业认证网络。
+问用户要 WiFi 名称和密码（提示：密码只写入板上文件，不进 git，也不要在最终答复中复述）。注意 MicroPython 不支持 802.1X 企业认证网络。
 
 ```bash
 cat > firmware/esp32c3/wifi.json <<EOF
@@ -95,8 +111,16 @@ s.sendall(b'R0Y0G0\n'); print(s.recv(64)); s.close()"
 ## 步骤 6：构建 Rust 运行时 + 本机配置
 
 ```bash
-cargo test --manifest-path native/Cargo.toml     # 应全部通过
-cargo build --manifest-path native/Cargo.toml --release
+cargo fmt --manifest-path native/Cargo.toml --check
+cargo clippy --manifest-path native/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path native/Cargo.toml --locked
+cargo test --manifest-path native/Cargo.toml --release --locked
+cargo build --manifest-path native/Cargo.toml --release --locked
+
+# 无硬件 smoke test：只输出亮度帧，不连接串口、网络或 MCP2221A
+./scripts/signal-light play working --dry-run
+./scripts/signal-light test --dry-run
+
 cp local.env.example local.env
 ```
 编辑 `local.env`：

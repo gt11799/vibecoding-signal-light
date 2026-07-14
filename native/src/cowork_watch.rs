@@ -145,14 +145,13 @@ pub fn classify_line(line: &Value) -> LineEvent {
                                 failed = true;
                             }
                         }
-                        Some("text") => {
+                        Some("text")
                             if item
                                 .get("text")
                                 .and_then(Value::as_str)
-                                .is_some_and(is_real_prompt_text)
-                            {
-                                saw_text = true;
-                            }
+                                .is_some_and(is_real_prompt_text) =>
+                        {
+                            saw_text = true;
                         }
                         _ => {}
                     }
@@ -467,8 +466,7 @@ impl WatcherCore {
                         let Ok(value) = serde_json::from_str::<Value>(&line) else {
                             continue;
                         };
-                        if let Some(signal) = watched.tracker.on_event(classify_line(&value), now)
-                        {
+                        if let Some(signal) = watched.tracker.on_event(classify_line(&value), now) {
                             push_dedup(&mut emissions, watched, signal, now);
                         }
                     }
@@ -836,7 +834,10 @@ mod tests {
         let opts = opts();
         let mut tracker = SessionTracker::new(0.0);
 
-        assert_eq!(tracker.on_event(LineEvent::UserPrompt, 1.0), Some("thinking"));
+        assert_eq!(
+            tracker.on_event(LineEvent::UserPrompt, 1.0),
+            Some("thinking")
+        );
         assert_eq!(tracker.on_event(LineEvent::ToolUse, 2.0), Some("working"));
         assert_eq!(
             tracker.on_event(LineEvent::ToolResult { failed: false }, 3.0),

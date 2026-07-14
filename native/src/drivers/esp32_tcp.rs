@@ -92,8 +92,12 @@ impl Esp32TcpDriver {
             match TcpStream::connect_timeout(&socket_addr, CONNECT_TIMEOUT) {
                 Ok(stream) => {
                     stream.set_nodelay(true).ok();
-                    stream.set_write_timeout(Some(Duration::from_millis(500))).ok();
-                    stream.set_read_timeout(Some(Duration::from_millis(1_500))).ok();
+                    stream
+                        .set_write_timeout(Some(Duration::from_millis(500)))
+                        .ok();
+                    stream
+                        .set_read_timeout(Some(Duration::from_millis(1_500)))
+                        .ok();
                     let mut stream = stream;
                     handshake(&mut stream, addr)?;
                     stream.set_read_timeout(Some(Duration::from_millis(1))).ok();
@@ -174,7 +178,10 @@ fn discover_ip_by_arp(mac: [u8; 6]) -> Option<String> {
     let output = std::process::Command::new("arp").arg("-an").output().ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     for line in text.lines() {
-        let ip = line.split('(').nth(1).and_then(|rest| rest.split(')').next());
+        let ip = line
+            .split('(')
+            .nth(1)
+            .and_then(|rest| rest.split(')').next());
         let entry_mac = line
             .split(" at ")
             .nth(1)

@@ -141,7 +141,10 @@ fn silent_pending_tool_use_escalates_to_permission() {
         vec![("cowork:sess-d".to_string(), "working".to_string())]
     );
     // Quiet but under the threshold: still working.
-    assert_eq!(core.poll(base + 1.0 + wait / 2.0), Vec::<(String, String)>::new());
+    assert_eq!(
+        core.poll(base + 1.0 + wait / 2.0),
+        Vec::<(String, String)>::new()
+    );
     assert_eq!(
         core.poll(base + 1.0 + wait),
         vec![("cowork:sess-d".to_string(), "permission".to_string())]
@@ -188,5 +191,8 @@ fn stale_session_emits_session_end_once() {
         vec![("cowork:sess-f".to_string(), "session_end".to_string())]
     );
     // Dormant afterwards: no repeats.
-    assert_eq!(core.poll(base + stale + 100.0), Vec::<(String, String)>::new());
+    assert_eq!(
+        core.poll(base + stale + 100.0),
+        Vec::<(String, String)>::new()
+    );
 }
